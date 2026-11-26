@@ -1,0 +1,176 @@
+{
+  "realm": "security-lab",
+  "enabled": true,
+  "displayName": "Security Lab (AP5 OAuth2 & OIDC)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
+  "revokeRefreshToken": false,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "USER",
+        "description": "Standard authenticated user role",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "MANAGER",
+        "description": "Manager role for supervisory and reporting endpoints",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrator role with full access",
+        "composite": false,
+        "clientRole": false
+      }
+    ],
+    "client": {
+      "service-m2m-client": [
+        {
+          "name": "M2M_READER",
+          "description": "Client role for machine-to-machine read access",
+          "composite": false,
+          "clientRole": true
+        }
+      ],
+      "angular-client": [
+        {
+          "name": "ACCOUNT_AUDIT",
+          "description": "Client-scoped role for Angular audit view",
+          "composite": false,
+          "clientRole": true
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "postman-client",
+      "name": "Postman Testing Client",
+      "description": "Public client for Part 1 Postman tests (Direct Access Grants & Refresh Token)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ]
+    },
+    {
+      "clientId": "angular-client",
+      "name": "Angular SPA Client",
+      "description": "Public SPA client using Authorization Code Flow + PKCE (S256)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    },
+    {
+      "clientId": "service-m2m-client",
+      "name": "Service M2M Confidential Client",
+      "description": "Confidential client for Client Credentials Grant (Machine-to-Machine)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    }
+  ],
+  "users": [
+    {
+      "username": "user1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Salma",
+      "lastName": "Bennani",
+      "email": "user1@security-lab.local",
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "manager1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "El Idrissi",
+      "email": "manager1@security-lab.local",
+      "realmRoles": [
+        "USER",
+        "MANAGER"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Tazi",
+      "email": "admin1@security-lab.local",
+      "realmRoles": [
+        "USER",
+        "MANAGER",
+        "ADMIN"
+      ],
+      "clientRoles": {
+        "angular-client": [
+          "ACCOUNT_AUDIT"
+        ]
+      }
+    },
+    {
+      "username": "service-account-service-m2m-client",
+      "enabled": true,
+      "serviceAccountClientId": "service-m2m-client",
+      "realmRoles": [
+        "USER"
+      ],
+      "clientRoles": {
+        "service-m2m-client": [
+          "M2M_READER"
+        ]
+      }
+    }
+  ]
+}
