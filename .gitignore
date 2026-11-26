@@ -1,0 +1,34 @@
+# Environment & Secrets
+.env
+*.env.local
+
+# Documentation, Reports & Course PDFs
+docs/
+rapport/
+*.pdf
+
+# Keycloak local server & data
+keycloak/server/
+keycloak/data/
+*.zip
+
+# Java / Maven
+target/
+*.jar
+*.war
+*.class
+*.log
+.mvn/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Node / Angular
+node_modules/
+frontend/angular-app/dist/
+frontend/angular-app/.angular/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
