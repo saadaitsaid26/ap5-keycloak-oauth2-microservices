@@ -1,0 +1,360 @@
+{
+  "info": {
+    "name": "AP5 - Keycloak 19, OAuth2, OIDC & Microservices",
+    "_postman_id": "a5f1c0e2-8b3d-4a91-9e12-ap5security001",
+    "description": "Collection Postman complète pour l'Activité Pratique N°5 : Partie 1 (Keycloak 19 & JWT) et Partie 2 (Microservices Spring Boot via API Gateway).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Partie 1 - Keycloak OAuth2 & OIDC",
+      "item": [
+        {
+          "name": "0. OIDC Discovery (.well-known)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/.well-known/openid-configuration",
+              "host": ["{{keycloak_url}}"],
+              "path": ["realms", "{{realm}}", ".well-known", "openid-configuration"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Issuer matches realm', () => pm.expect(json.issuer).to.include(pm.environment.get('realm')));",
+                  "pm.test('PKCE S256 supported', () => pm.expect(json.code_challenge_methods_supported).to.include('S256'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test A - Password Grant (user1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "client_id", "value": "{{postman_client_id}}", "type": "text" },
+                { "key": "username", "value": "{{demo_user}}", "type": "text" },
+                { "key": "password", "value": "{{demo_user_password}}", "type": "text" },
+                { "key": "scope", "value": "openid profile email", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloak_url}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Access Token & Refresh Token present', () => {",
+                  "    pm.expect(json.access_token).to.be.a('string');",
+                  "    pm.expect(json.refresh_token).to.be.a('string');",
+                  "    pm.expect(json.id_token).to.be.a('string');",
+                  "});",
+                  "pm.environment.set('access_token', json.access_token);",
+                  "pm.environment.set('refresh_token', json.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test A2 - Password Grant (admin1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "client_id", "value": "{{postman_client_id}}", "type": "text" },
+                { "key": "username", "value": "{{demo_admin}}", "type": "text" },
+                { "key": "password", "value": "{{demo_admin_password}}", "type": "text" },
+                { "key": "scope", "value": "openid profile email", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloak_url}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('admin_access_token', json.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test C - Refresh Token Grant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "refresh_token", "type": "text" },
+                { "key": "client_id", "value": "{{postman_client_id}}", "type": "text" },
+                { "key": "refresh_token", "value": "{{refresh_token}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloak_url}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('New Access Token issued', () => pm.expect(json.access_token).to.be.a('string'));",
+                  "pm.environment.set('access_token', json.access_token);",
+                  "pm.environment.set('refresh_token', json.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test D - Client Credentials Grant (M2M)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "client_credentials", "type": "text" },
+                { "key": "client_id", "value": "{{m2m_client_id}}", "type": "text" },
+                { "key": "client_secret", "value": "{{m2m_client_secret}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloak_url}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('No refresh token in Client Credentials', () => {",
+                  "    pm.expect(json.refresh_token).to.be.undefined;",
+                  "    pm.expect(json.refresh_expires_in).to.eql(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Partie 2 - Microservices Security Tests",
+      "item": [
+        {
+          "name": "1. Public Endpoint (No Token -> 200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/CUSTOMER-SERVICE/public/info",
+              "host": ["{{gateway_url}}"],
+              "path": ["CUSTOMER-SERVICE", "public", "info"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Protected Endpoint Without Token (-> 401)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/CUSTOMER-SERVICE/customers",
+              "host": ["{{gateway_url}}"],
+              "path": ["CUSTOMER-SERVICE", "customers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Protected Endpoint Invalid Token (-> 401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer invalid.jwt.token" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/CUSTOMER-SERVICE/customers",
+              "host": ["{{gateway_url}}"],
+              "path": ["CUSTOMER-SERVICE", "customers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. USER Token on USER Endpoint /myAccounts (-> 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/ACCOUNT-SERVICE/myAccounts",
+              "host": ["{{gateway_url}}"],
+              "path": ["ACCOUNT-SERVICE", "myAccounts"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. USER Token on ADMIN Endpoint /accounts (-> 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/ACCOUNT-SERVICE/accounts",
+              "host": ["{{gateway_url}}"],
+              "path": ["ACCOUNT-SERVICE", "accounts"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. ADMIN Token on ADMIN Endpoint /accounts (-> 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_access_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/ACCOUNT-SERVICE/accounts",
+              "host": ["{{gateway_url}}"],
+              "path": ["ACCOUNT-SERVICE", "accounts"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Inter-Service Feign Call /accountDetails/AC-1-1 (-> 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/ACCOUNT-SERVICE/accountDetails/AC-1-1",
+              "host": ["{{gateway_url}}"],
+              "path": ["ACCOUNT-SERVICE", "accountDetails", "AC-1-1"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Customer info propagated via Feign', () => pm.expect(json.customerFirstName).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
